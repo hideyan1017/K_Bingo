@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>黒田式ビンゴ抽選機</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap');
+
+        body {
+            font-family: 'Noto Sans JP', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            color: white;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.3);
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: rgba(255,255,255,0.9);
+            margin-bottom: 30px;
+        }
+
+        .main-card {
+            background: white;
+            border-radius: 20px;
+            padding: 40px 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        #current {
+            font-size: 140px;
+            font-weight: bold;
+            color: #4a00e0;
+            background: linear-gradient(45deg, #8e2de2, #4a00e0);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin: 20px 0;
+            min-height: 160px;
+            line-height: 1.2;
+        }
+
+        #timer {
+            font-size: 36px;
+            font-weight: bold;
+            color: #e74c3c;
+            margin: 20px 0;
+        }
+
+        .progress-container {
+            width: 80%;
+            max-width: 500px;
+            background: #ecf0f1;
+            height: 20px;
+            border-radius: 10px;
+            margin: 30px auto;
+            overflow: hidden;
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #00c6ff, #0072ff);
+            width: 100%;
+            border-radius: 10px;
+            transition: width 0.5s ease;
+        }
+
+        #status {
+            font-size: 24px;
+            color: #2c3e50;
+            margin: 20px 0;
+            font-weight: bold;
+        }
+
+        .controls {
+            margin: 30px 0;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .interval-setting {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #2c3e50;
+            font-size: 18px;
+        }
+
+        .interval-setting label {
+            font-weight: bold;
+            white-space: nowrap;
+        }
+
+        .interval-setting input {
+            width: 100px;
+            padding: 10px;
+            font-size: 18px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .buttons {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        button {
+            padding: 14px 32px;
+            font-size: 18px;
+            font-weight: bold;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            min-width: 120px;
+        }
+
+        #startBtn { background: linear-gradient(45deg, #00b09b, #96c93d); color: white; }
+        #stopBtn { background: linear-gradient(45deg, #ff6b6b, #ee5a52); color: white; }
+        #clearBtn { background: linear-gradient(45deg, #74b9ff, #0984e3); color: white; }
+
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+        }
+
+        .history-card {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+        }
+
+        .history-card h2 {
+            text-align: center;
+            color: #2c3e50;
+            margin-top: 0;
+        }
+
+        #historyList {
+            max-height: 400px;
+            overflow-y: auto;
+            list-style: none;
+            padding: 0;
+            margin: 20px 0;
+        }
+
+        #historyList li {
+            padding: 12px 15px;
+            font-size: 20px;
+            background: #f8f9fa;
+            margin: 8px 0;
+            border-radius: 12px;
+            border-left: 6px solid #4a00e0;
+            transition: all 0.2s;
+        }
+
+        #historyList li:hover {
+            background: #e8f2ff;
+            transform: translateX(5px);
+        }
+
+        @media (max-width: 768px) {
+            #current { font-size: 100px; }
+            #timer { font-size: 28px; }
+            .controls { flex-direction: column; }
+            button { width: 80%; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>ビンゴ抽選機</h1>
+        <p class="subtitle">1〜75の数字を重複なしで自動抽選</p>
+
+        <div class="main-card">
+            <div id="current">---</div>
+            <div id="timer">次まで残り: -- 秒</div>
+            <div id="status">残り数字: 75 / 75</div>
+
+            <div class="progress-container">
+                <div class="progress-bar" id="progressBar"></div>
+            </div>
+
+            <div class="controls">
+                <div class="interval-setting">
+                    <label for="intervalInput">抽選間隔:</label>
+                    <input type="number" id="intervalInput" min="10" max="600" value="60">
+                    <span>秒</span>
+                </div>
+
+                <div class="buttons">
+                    <button id="startBtn">開始</button>
+                    <button id="stopBtn">停止</button>
+                    <button id="clearBtn">リセット</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="history-card">
+            <h2>抽選履歴</h2>
+            <ul id="historyList"></ul>
+        </div>
+    </div>
+
+    <script>
+        let intervalId = null;
+        let countdownId = null;
+        let currentIntervalSeconds = 60;  // 初期値
+        let remainingSeconds = 0;
+
+        let availableNumbers = Array.from({length: 75}, (_, i) => i + 1);
+        let usedNumbers = new Set();
+
+        const currentDiv = document.getElementById('current');
+        const timerDiv = document.getElementById('timer');
+        const statusDiv = document.getElementById('status');
+        const progressBar = document.getElementById('progressBar');
+        const historyList = document.getElementById('historyList');
+        const intervalInput = document.getElementById('intervalInput');
+
+        function getInterval() {
+            let val = parseInt(intervalInput.value);
+            if (isNaN(val) || val < 10) val = 10;
+            if (val > 600) val = 600;
+            intervalInput.value = val;
+            return val;
+        }
+
+        function updateProgress() {
+            const percentage = ((75 - availableNumbers.length) / 75) * 100;
+            progressBar.style.width = percentage + '%';
+            statusDiv.textContent = `残り数字: ${availableNumbers.length} / 75`;
+        }
+
+        function generateNumber() {
+            if (availableNumbers.length === 0) {
+                currentDiv.textContent = "完";
+                statusDiv.textContent = "🎉 すべて出ました！おめでとうございます 🎉";
+                stopProcess();
+                return;
+            }
+
+            const randomIndex = Math.floor(Math.random() * availableNumbers.length);
+            const num = availableNumbers[randomIndex];
+            
+            usedNumbers.add(num);
+            availableNumbers.splice(randomIndex, 1);
+            
+            currentDiv.textContent = num;
+
+            const li = document.createElement('li');
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('ja-JP', {hour: '2-digit', minute:'2-digit', second:'2-digit'});
+            li.textContent = `${timeStr} → ${num}`;
+            historyList.prepend(li);
+
+            updateProgress();
+        }
+
+        function startCountdown() {
+            currentIntervalSeconds = getInterval();
+            remainingSeconds = currentIntervalSeconds;
+            timerDiv.textContent = `次まで残り: ${remainingSeconds} 秒`;
+
+            if (countdownId) clearInterval(countdownId);
+
+            countdownId = setInterval(() => {
+                remainingSeconds--;
+                timerDiv.textContent = `次まで残り: ${remainingSeconds} 秒`;
+
+                if (remainingSeconds <= 0) {
+                    generateNumber();
+                    remainingSeconds = currentIntervalSeconds;
+                    timerDiv.textContent = `次まで残り: ${remainingSeconds} 秒`;
+                }
+            }, 1000);
+        }
+
+        function startProcess() {
+            if (intervalId || availableNumbers.length === 0) return;
+            
+            currentIntervalSeconds = getInterval();
+            generateNumber();
+            startCountdown();
+            updateProgress();
+
+            if (intervalId) clearInterval(intervalId);
+            intervalId = setInterval(generateNumber, currentIntervalSeconds * 1000);
+        }
+
+        function stopProcess() {
+            if (intervalId) { clearInterval(intervalId); intervalId = null; }
+            if (countdownId) { clearInterval(countdownId); countdownId = null; }
+            timerDiv.textContent = "次まで残り: -- 秒";
+        }
+
+        function resetAll() {
+            stopProcess();
+            availableNumbers = Array.from({length: 75}, (_, i) => i + 1);
+            usedNumbers.clear();
+            historyList.innerHTML = '';
+            currentDiv.textContent = "---";
+            timerDiv.textContent = "次まで残り: -- 秒";
+            updateProgress();
+        }
+
+        // 間隔変更時に即反映（開始中でなくても）
+        intervalInput.addEventListener('change', () => {
+            if (intervalId) {
+                // 実行中ならタイマーとインターバルを再設定
+                clearInterval(intervalId);
+                startCountdown();
+                intervalId = setInterval(generateNumber, getInterval() * 1000);
+            }
+        });
+
+        document.getElementById('startBtn').onclick = startProcess;
+        document.getElementById('stopBtn').onclick = stopProcess;
+        document.getElementById('clearBtn').onclick = resetAll;
+
+        // 初期表示
+        updateProgress();
+        intervalInput.value = 60;
+    </script>
+</body>
+</html>
