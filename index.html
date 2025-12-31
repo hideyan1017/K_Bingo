@@ -194,7 +194,7 @@
 </head>
 <body>
     <div class="container">
-        <h1>ビンゴ抽選機</h1>
+        <h1>黒田式ビンゴ抽選機</h1>
         <p class="subtitle">1〜75の数字を重複なしで自動抽選</p>
 
         <div class="main-card">
@@ -209,7 +209,7 @@
             <div class="controls">
                 <div class="interval-setting">
                     <label for="intervalInput">抽選間隔:</label>
-                    <input type="number" id="intervalInput" min="10" max="600" value="60">
+                    <input type="number" id="intervalInput" min="1" max="600" value="60">
                     <span>秒</span>
                 </div>
 
@@ -228,13 +228,11 @@
     </div>
 
     <script>
-        let intervalId = null;
         let countdownId = null;
-        let currentIntervalSeconds = 60;  // 初期値
-        let remainingSeconds = 0;
+        let nextDrawTimeoutId = null;  // setTimeoutで次回抽選を管理
+        let isRunning = false;
 
         let availableNumbers = Array.from({length: 75}, (_, i) => i + 1);
-        let usedNumbers = new Set();
 
         const currentDiv = document.getElementById('current');
         const timerDiv = document.getElementById('timer');
@@ -245,7 +243,7 @@
 
         function getInterval() {
             let val = parseInt(intervalInput.value);
-            if (isNaN(val) || val < 10) val = 10;
+            if (isNaN(val) || val < 1) val = 1;
             if (val > 600) val = 600;
             intervalInput.value = val;
             return val;
@@ -267,10 +265,8 @@
 
             const randomIndex = Math.floor(Math.random() * availableNumbers.length);
             const num = availableNumbers[randomIndex];
-            
-            usedNumbers.add(num);
             availableNumbers.splice(randomIndex, 1);
-            
+
             currentDiv.textContent = num;
 
             const li = document.createElement('li');
@@ -282,60 +278,59 @@
             updateProgress();
         }
 
-        function startCountdown() {
-            currentIntervalSeconds = getInterval();
-            remainingSeconds = currentIntervalSeconds;
-            timerDiv.textContent = `次まで残り: ${remainingSeconds} 秒`;
+        function scheduleNextDraw() {
+            const intervalSec = getInterval();
+            let remaining = intervalSec;
+
+            timerDiv.textContent = `次まで残り: ${remaining} 秒`;
 
             if (countdownId) clearInterval(countdownId);
 
             countdownId = setInterval(() => {
-                remainingSeconds--;
-                timerDiv.textContent = `次まで残り: ${remainingSeconds} 秒`;
+                remaining--;
+                timerDiv.textContent = `次まで残り: ${remaining} 秒`;
 
-                if (remainingSeconds <= 0) {
+                if (remaining <= 0) {
                     generateNumber();
-                    remainingSeconds = currentIntervalSeconds;
-                    timerDiv.textContent = `次まで残り: ${remainingSeconds} 秒`;
+                    if (isRunning) {
+                        scheduleNextDraw();  // 次の抽選をスケジュール
+                    }
                 }
             }, 1000);
         }
 
         function startProcess() {
-            if (intervalId || availableNumbers.length === 0) return;
-            
-            currentIntervalSeconds = getInterval();
-            generateNumber();
-            startCountdown();
-            updateProgress();
+            if (isRunning || availableNumbers.length === 0) return;
 
-            if (intervalId) clearInterval(intervalId);
-            intervalId = setInterval(generateNumber, currentIntervalSeconds * 1000);
+            isRunning = true;
+            generateNumber();        // 最初だけ即時抽選
+            scheduleNextDraw();      // 次の抽選からタイマー開始
+            updateProgress();
         }
 
         function stopProcess() {
-            if (intervalId) { clearInterval(intervalId); intervalId = null; }
-            if (countdownId) { clearInterval(countdownId); countdownId = null; }
+            isRunning = false;
+            if (countdownId) clearInterval(countdownId);
+            if (nextDrawTimeoutId) clearTimeout(nextDrawTimeoutId);
+            countdownId = null;
+            nextDrawTimeoutId = null;
             timerDiv.textContent = "次まで残り: -- 秒";
         }
 
         function resetAll() {
             stopProcess();
             availableNumbers = Array.from({length: 75}, (_, i) => i + 1);
-            usedNumbers.clear();
             historyList.innerHTML = '';
             currentDiv.textContent = "---";
             timerDiv.textContent = "次まで残り: -- 秒";
             updateProgress();
         }
 
-        // 間隔変更時に即反映（開始中でなくても）
+        // 間隔変更 → 実行中なら次のスケジュールに反映
         intervalInput.addEventListener('change', () => {
-            if (intervalId) {
-                // 実行中ならタイマーとインターバルを再設定
-                clearInterval(intervalId);
-                startCountdown();
-                intervalId = setInterval(generateNumber, getInterval() * 1000);
+            if (isRunning) {
+                stopProcess();
+                scheduleNextDraw();
             }
         });
 
@@ -343,9 +338,8 @@
         document.getElementById('stopBtn').onclick = stopProcess;
         document.getElementById('clearBtn').onclick = resetAll;
 
-        // 初期表示
+        // 初期化
         updateProgress();
-        intervalInput.value = 60;
     </script>
 </body>
 </html>
